@@ -27,7 +27,10 @@
   <section>
     <h2>Courier codes</h2>
     <form id="codeForm" class="terms">
-      <label>Courier name or note<input id="cLabel" maxlength="60" placeholder="e.g. Peter, blue Corolla"></label>
+      <label>Courier name<input id="cLabel" maxlength="60" placeholder="e.g. Peter Banda"></label>
+      <label>WhatsApp number<input id="cPhone" type="tel" placeholder="097 123 4567" required></label>
+      <label>Email (optional)<input id="cEmail" type="email" maxlength="100" placeholder="courier@example.com"></label>
+      <p class="empty">The code only works with this phone number, so it proves the courier received it.</p>
       <button class="btn">Generate code</button>
       <p id="cMsg" class="empty" role="status"></p>
     </form>

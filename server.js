@@ -33,6 +33,7 @@ app.post('/api/signup', (req, res) => {
   if (pw.length < 6) return res.status(400).json({error: 'Password must be at least 6 characters.'});
   const issued = codes.find(c => c.code === String(b.code || '').trim().toUpperCase() && !c.usedBy);
   if (role === 'courier' && !issued && !(COURIER_CODE && b.code === COURIER_CODE)) return res.status(403).json({error: 'Invalid or already used registration code.'});
+  if (role === 'courier' && issued && issued.phone && issued.phone !== phone) return res.status(403).json({error: 'This code was sent to a different phone number. Use the number it was sent to.'});
   if (role === 'admin' && !(ADMIN_CODE && b.code === ADMIN_CODE)) return res.status(403).json({error: ADMIN_CODE ? 'Wrong administrator code.' : 'Administrator sign-up is not set up. Add ADMIN_CODE on Render.'});
   if (users.some(u => u.phone === phone)) return res.status(409).json({error: 'This phone number already has an account. Sign in instead.'});
   const salt = crypto.randomBytes(16).toString('hex');
@@ -127,7 +128,10 @@ app.get('/api/admin/overview', (req, res) => {
   });
 });
 app.post('/api/admin/codes', (req, res) => {
-  const c = {code: newCode(), label: String((req.body || {}).label || '').trim().slice(0, 60), createdAt: new Date().toISOString(), usedBy: null};
+  const b = req.body || {}, phone = norm(b.phone), email = String(b.email || '').trim().slice(0, 100);
+  if (phone.length < 9 || phone.length > 15) return res.status(400).json({error: "Enter the courier's WhatsApp phone number."});
+  if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({error: 'That email address does not look right.'});
+  const c = {code: newCode(), label: String(b.label || '').trim().slice(0, 60), phone, email, createdAt: new Date().toISOString(), usedBy: null};
   codes.unshift(c); saveCodes(); res.status(201).json(c);
 });
 app.delete('/api/admin/codes/:code', (req, res) => {

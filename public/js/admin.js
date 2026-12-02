@@ -4,6 +4,11 @@ const K = n => 'K' + Number(n || 0).toFixed(2);
 const LABEL = {confirmed: 'New', preparing: 'Preparing', on_the_way: 'On the way', delivered: 'Delivered'};
 const ROLE = {customer: 'confirmed', courier: 'on_the_way', admin: 'preparing'};
 let last = '';
+const msg = c => `Hello${c.label ? ' ' + c.label : ''}, your Zippa courier registration code is ${c.code}. Go to ${location.origin}/login.html, choose Create account, then "Deliver orders", and enter this code with the phone number ${c.phone}. The code works once.`;
+const waLink = c => `https://wa.me/${c.phone.startsWith('0') ? '260' + c.phone.slice(1) : c.phone}?text=${encodeURIComponent(msg(c))}`;
+const mailLink = c => `mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent('Your Zippa courier registration code')}&body=${encodeURIComponent(msg(c))}`;
+const sendLinks = c => !c.phone ? '' : `<a class="ghost" target="_blank" rel="noopener" href="${esc(waLink(c))}">WhatsApp</a>`
+  + (c.email ? `<a class="ghost" href="${esc(mailLink(c))}">Email</a>` : '');
 
 async function api(url, method = 'GET', body) {
   const r = await fetch(url, {method, headers: {'Content-Type': 'application/json'}, body: body && JSON.stringify(body)});
@@ -23,8 +28,8 @@ function render(d) {
     <small>${esc(o.name)}, ${K(o.total)}</small><small>${esc(new Date(o.createdAt).toLocaleString())}</small></div></div>`).join('') : '<p class="empty">No orders yet.</p>';
   $('#codes').innerHTML = d.codes.length ? d.codes.map(c => `<div class="order"><div><b>${esc(c.code)}</b>
     <span class="badge s-${c.usedBy ? 'delivered' : 'confirmed'}">${c.usedBy ? 'Used' : 'Unused'}</span>
-    <small>${esc(c.label || 'No note')}${c.usedBy ? ', used by ' + esc(c.usedByName || 'a courier') : ''}</small></div>
-    <div class="acts">${c.usedBy ? '' : `<button class="ghost" data-copy="${esc(c.code)}">Copy</button><button class="ghost" data-revoke="${esc(c.code)}">Revoke</button>`}</div></div>`).join('')
+    <small>${esc(c.label || 'No note')}${c.phone ? ', ' + esc(c.phone) : ''}${c.usedBy ? ', used by ' + esc(c.usedByName || 'a courier') : ''}</small></div>
+    <div class="acts">${c.usedBy ? '' : `${sendLinks(c)}<button class="ghost" data-copy="${esc(c.code)}">Copy</button><button class="ghost" data-revoke="${esc(c.code)}">Revoke</button>`}</div></div>`).join('')
     : '<p class="empty">No codes yet. Generate one above.</p>';
   $('#people').innerHTML = d.users.length ? d.users.map(u => `<div class="order"><div><b>${esc(u.name)}</b>
     <span class="badge s-${ROLE[u.role] || 'confirmed'}">${esc(u.role)}</span>${u.suspended ? '<span class="badge" style="--c:#B3261E">Suspended</span>' : ''}
@@ -56,9 +61,9 @@ document.addEventListener('click', async e => {
 $('#codeForm').onsubmit = async e => {
   e.preventDefault();
   try {
-    const c = await api('/api/admin/codes', 'POST', {label: $('#cLabel').value});
-    $('#cMsg').innerHTML = `New code: <b>${esc(c.code)}</b>. Give it to the courier. It works once.`;
-    $('#cLabel').value = ''; load();
+    const c = await api('/api/admin/codes', 'POST', {label: $('#cLabel').value, phone: $('#cPhone').value, email: $('#cEmail').value});
+    $('#cMsg').innerHTML = `New code: <b>${esc(c.code)}</b>. It works once, for this phone number only. ${sendLinks(c)}`;
+    $('#cLabel').value = $('#cPhone').value = $('#cEmail').value = ''; load();
   } catch (err) { $('#cMsg').textContent = err.message; }
 };
 load(); setInterval(load, 5000);
