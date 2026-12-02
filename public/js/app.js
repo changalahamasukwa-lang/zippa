@@ -135,10 +135,11 @@ function draw(t, stage) {
   $('#steps').innerHTML = STEPS.map((s, i) => `<li class="${i < stage || stage === 3 ? 'done' : i === stage ? 'now' : ''}">${s}</li>`).join('');
 }
 
-function stop() { cancelAnimationFrame(raf); clearInterval(poll); }
+function stop() { cancelAnimationFrame(raf); clearInterval(poll); document.onvisibilitychange = null; }
 
 function runTracker() {
   stop();
+  $('.track-top span').textContent = 'Demo delivery';
   const start = performance.now(), DUR = 12000;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   (function frame(now) {
@@ -150,16 +151,28 @@ function runTracker() {
 
 function followOrder(id) {
   stop();
+  try { localStorage.setItem('zippaOrder', id); } catch { /* storage blocked */ }
+  $('.track-top span').textContent = 'Order #' + id.toUpperCase();
+  let routed = false;
   const tick = async () => {
     try {
-      const o = await (await fetch('/api/orders/' + id)).json();
+      const r = await fetch('/api/orders/' + id, {cache: 'no-store'});
+      if (r.status === 404) {              // server restarted and forgot this order
+        try { localStorage.removeItem('zippaOrder'); } catch { /* ignore */ }
+        return runTracker();
+      }
+      const o = await r.json();
+      if (!routed && o.lat != null) { routed = true; setRoute([o.lat, o.lng]); }
       const s = Math.max(0, STATUS.indexOf(o.status));
       draw(STAGE_T[s], s);
       if (s === 3) clearInterval(poll);
     } catch { /* keep the last known state */ }
   };
   tick(); poll = setInterval(tick, 3000);
+  document.onvisibilitychange = () => { if (!document.hidden) tick(); };
 }
-$('#replay').onclick = runTracker;
+$('#replay').onclick = () => { try { localStorage.removeItem('zippaOrder'); } catch { /* ignore */ } runTracker(); };
 
-renderItems(); renderCart(); setRoute(HOME); runTracker();
+renderItems(); renderCart(); setRoute(HOME);
+let saved = null; try { saved = localStorage.getItem('zippaOrder'); } catch { /* ignore */ }
+saved ? followOrder(saved) : runTracker();
