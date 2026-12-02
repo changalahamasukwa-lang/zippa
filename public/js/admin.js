@@ -24,6 +24,14 @@ function render(d) {
   $('#stats').innerHTML = tiles.map(([l, n, s]) => `<div class="stat s-${s}"><b>${n}</b><span>${l}</span></div>`).join('');
   $('#pState').innerHTML = d.paused ? '<span class="badge s-on_the_way">Paused</span> New orders are blocked.' : '<span class="badge s-delivered">Open</span> Customers can place orders.';
   $('#pPause').disabled = d.paused; $('#pResume').disabled = !d.paused;
+  $('#reqCount').textContent = d.requests.length || '';
+  document.title = (d.requests.length ? `(${d.requests.length}) ` : '') + 'Zippa administrator';   // visible even from another tab
+  $('#requests').innerHTML = d.requests.length ? d.requests.map(r => `<div class="order"><div><b>${esc(r.name)}</b><small>${esc(r.phone)}</small><small>${esc(new Date(r.at).toLocaleString())}</small></div>
+    <div class="acts"><button class="btn" data-approve="${esc(r.id)}">Approve and make code</button><button class="ghost" data-reject="${esc(r.id)}">Reject</button></div></div>`).join('')
+    : '<p class="empty">No requests right now.</p>';
+  $('#attempts').innerHTML = d.attempts.length ? d.attempts.map(a => `<div class="order"><div><span class="badge" style="--c:#B3261E">${esc(a.role)}</span><b>${esc(a.name || 'No name')}</b>
+    <small>${esc(a.phone)}, ${esc(a.why)}</small><small>${esc(new Date(a.at).toLocaleString())}</small></div></div>`).join('')
+    : '<p class="empty">No failed attempts.</p>';
   $('#recent').innerHTML = d.recent.length ? d.recent.map(o => `<div class="order"><div><span class="badge s-${esc(o.status)}">${LABEL[o.status] || ''}</span><b>#${esc(o.id.toUpperCase())}</b>
     <small>${esc(o.name)}, ${K(o.total)}</small><small>${esc(new Date(o.createdAt).toLocaleString())}</small></div></div>`).join('') : '<p class="empty">No orders yet.</p>';
   $('#codes').innerHTML = d.codes.length ? d.codes.map(c => `<div class="order"><div><b>${esc(c.code)}</b>
@@ -54,6 +62,12 @@ document.addEventListener('click', async e => {
     if (b.id === 'pPause' || b.id === 'pResume') await api('/api/admin/pause', 'POST', {paused: b.id === 'pPause', message: $('#pMsg').value});
     if (d.revoke) await api('/api/admin/codes/' + encodeURIComponent(d.revoke), 'DELETE');
     if (d.sus) await api('/api/admin/users/' + d.sus, 'PATCH', {suspended: d.v === '1'});
+    if (d.approve) {
+      const c = await api('/api/admin/requests/' + encodeURIComponent(d.approve) + '/approve', 'POST');
+      $('#cMsg').innerHTML = `Code for ${esc(c.label)}: <b>${esc(c.code)}</b>. Send it now: ${sendLinks(c)}`;
+      $('#cMsg').scrollIntoView({block: 'center'});
+    }
+    if (d.reject) await api('/api/admin/requests/' + encodeURIComponent(d.reject), 'DELETE');
     if (d.copy) { await navigator.clipboard.writeText(d.copy); b.textContent = 'Copied'; return; }
     load();
   } catch (err) { $('#cMsg').textContent = err.message; }

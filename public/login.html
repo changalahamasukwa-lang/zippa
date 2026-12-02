@@ -26,6 +26,7 @@
     <label>Password (at least 6 characters)<input id="uPw" type="password" minlength="6" autocomplete="new-password" required></label>
     <label>I want to<select id="uRole"><option value="customer">Order deliveries</option><option value="courier">Deliver orders</option><option value="admin">Administrator</option></select></label>
     <label id="codeBox" hidden>Registration code<input id="uCode" placeholder="Code sent to your WhatsApp or email"></label>
+    <button type="button" id="reqBtn" class="ghost" hidden>I have no code. Ask the administrator.</button>
     <button class="btn">Create account</button>
   </form>
   <p id="amsg" class="amsg" role="alert"></p>
@@ -38,8 +39,14 @@ function show(up) {
   $('#tIn').classList.toggle('on', !up); $('#tUp').classList.toggle('on', up);
 }
 $('#tIn').onclick = () => show(false); $('#tUp').onclick = () => show(true);
-$('#uRole').onchange = () => { $('#codeBox').hidden = $('#uRole').value === 'customer'; };
+$('#uRole').onchange = () => { $('#codeBox').hidden = $('#uRole').value === 'customer'; $('#reqBtn').hidden = $('#uRole').value !== 'courier'; };
+$('#reqBtn').onclick = async () => {
+  const r = await fetch('/api/courier-requests', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: $('#uName').value, phone: $('#uPhone').value})});
+  const j = await r.json(); $('#amsg').style.color = r.ok ? '#1FA76B' : '';
+  $('#amsg').textContent = r.ok ? 'Request sent. The administrator will send you a code on WhatsApp or email.' : j.error;
+};
 async function send(url, body) {
+  $('#amsg').style.color = '';
   try {
     const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
     const j = await r.json();

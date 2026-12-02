@@ -32,9 +32,9 @@ app.post('/api/signup', (req, res) => {
   if (!name || phone.length < 9 || phone.length > 15) return res.status(400).json({error: 'Enter your name and a valid phone number.'});
   if (pw.length < 6) return res.status(400).json({error: 'Password must be at least 6 characters.'});
   const issued = codes.find(c => c.code === String(b.code || '').trim().toUpperCase() && !c.usedBy);
-  if (role === 'courier' && !issued && !(COURIER_CODE && b.code === COURIER_CODE)) return res.status(403).json({error: 'Invalid or already used registration code.'});
-  if (role === 'courier' && issued && issued.phone && issued.phone !== phone) return res.status(403).json({error: 'This code was sent to a different phone number. Use the number it was sent to.'});
-  if (role === 'admin' && !(ADMIN_CODE && b.code === ADMIN_CODE)) return res.status(403).json({error: ADMIN_CODE ? 'Wrong administrator code.' : 'Administrator sign-up is not set up. Add ADMIN_CODE on Render.'});
+  if (role === 'courier' && !issued && !(COURIER_CODE && b.code === COURIER_CODE)) return deny(res, role, name, phone, 'Invalid or used code', 'Invalid or already used registration code.');
+  if (role === 'courier' && issued && issued.phone && issued.phone !== phone) return deny(res, role, name, phone, 'Code used with a different phone number', 'This code was sent to a different phone number. Use the number it was sent to.');
+  if (role === 'admin' && !(ADMIN_CODE && b.code === ADMIN_CODE)) return deny(res, role, name, phone, 'Wrong administrator code', ADMIN_CODE ? 'Wrong administrator code.' : 'Administrator sign-up is not set up. Add ADMIN_CODE on Render.');
   if (users.some(u => u.phone === phone)) return res.status(409).json({error: 'This phone number already has an account. Sign in instead.'});
   const salt = crypto.randomBytes(16).toString('hex');
   const u = {id: crypto.randomBytes(6).toString('hex'), name, phone, role, salt, hash: hashPw(pw, salt)};
@@ -55,7 +55,7 @@ app.post('/api/logout', (req, res) => { sessions.delete(sid(req)); res.setHeader
 // Everything else under /api needs a signed-in user; most of it is for couriers only.
 app.use('/api', (req, res, next) => {
   const p = req.path, m = req.method;
-  if (p === '/settings' && m === 'GET') return next();
+  if ((p === '/settings' && m === 'GET') || (p === '/courier-requests' && m === 'POST')) return next();
   req.user = userFrom(req);
   if (!req.user) return res.status(401).json({error: 'Please sign in first.'});
   if (p.startsWith('/admin')) return req.user.role === 'admin' ? next() : res.status(403).json({error: 'Administrators only.'});
@@ -112,6 +112,27 @@ const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => 'ZP-' + Array.from(crypto.randomBytes(6), b => ALPHA[b % ALPHA.length]).join('');
 const saveCodes = () => fs.writeFileSync(AFILE, JSON.stringify(codes, null, 2));
 
+let requests = [], attempts = [];          // in memory: cleared when the server restarts
+const deny = (res, role, name, phone, why, msg) => {
+  attempts.unshift({role, name, phone, why, at: new Date().toISOString()}); attempts.length = Math.min(attempts.length, 30);
+  return res.status(403).json({error: msg});
+};
+app.post('/api/courier-requests', (req, res) => {          // public: someone asks to become a courier
+  const b = req.body || {}, name = String(b.name || '').trim().slice(0, 60), phone = norm(b.phone);
+  if (!name || phone.length < 9 || phone.length > 15) return res.status(400).json({error: 'Enter your name and a valid phone number first.'});
+  if (users.some(u => u.phone === phone)) return res.status(409).json({error: 'This phone number already has an account.'});
+  if (!requests.some(r => r.phone === phone) && requests.length < 100)
+    requests.unshift({id: crypto.randomBytes(5).toString('hex'), name, phone, at: new Date().toISOString()});
+  res.status(201).json({ok: true});
+});
+app.post('/api/admin/requests/:id/approve', (req, res) => {
+  const r = requests.find(x => x.id === req.params.id);
+  if (!r) return res.status(404).json({error: 'Request not found.'});
+  const c = {code: newCode(), label: r.name, phone: r.phone, email: '', createdAt: new Date().toISOString(), usedBy: null};
+  codes.unshift(c); saveCodes(); requests = requests.filter(x => x !== r); res.status(201).json(c);
+});
+app.delete('/api/admin/requests/:id', (req, res) => { requests = requests.filter(x => x.id !== req.params.id); res.json({ok: true}); });
+
 app.get('/api/admin/overview', (req, res) => {
   const today = new Date().toDateString();
   res.json({
@@ -120,7 +141,7 @@ app.get('/api/admin/overview', (req, res) => {
     delivered: orders.filter(o => o.status === 'delivered').length,
     customers: users.filter(u => u.role === 'customer').length,
     couriers: users.filter(u => u.role === 'courier').length,
-    online: new Set(sessions.values()).size,
+    online: new Set(sessions.values()).size, requests, attempts,
     paused: !!settings.paused, pauseMessage: settings.pauseMessage,
     recent: orders.slice(0, 8).map(o => ({id: o.id, name: o.name, status: o.status, total: o.total, createdAt: o.createdAt})),
     users: users.map(u => ({id: u.id, name: u.name, phone: u.phone, role: u.role, suspended: !!u.suspended})),

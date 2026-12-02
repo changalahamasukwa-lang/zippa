@@ -15,7 +15,10 @@
 <section class="dhead"><div class="wrap"><h1>Control room</h1><div id="stats" class="stats"></div></div></section>
 <main class="wrap adm">
   <section>
-    <h2>Order traffic</h2>
+    <h2>Courier requests <span id="reqCount" class="badge" style="--c:#FF6B35"></span></h2>
+    <p class="empty">People who asked to deliver. Approve to make a code for their number.</p>
+    <div id="requests" class="orders"></div>
+    <h2 style="margin-top:28px">Order traffic</h2>
     <p id="pState" class="empty"></p>
     <form id="pauseForm" class="terms">
       <label>Message customers see while ordering is paused<input id="pMsg" maxlength="200" value="Ordering is paused for a moment. Please try again soon."></label>
@@ -23,6 +26,9 @@
     </form>
     <h2 style="margin-top:28px">Recent orders</h2>
     <div id="recent" class="orders"></div>
+    <h2 style="margin-top:28px">Failed sign-up attempts</h2>
+    <p class="empty">Courier or administrator sign-ups with a wrong code.</p>
+    <div id="attempts" class="orders"></div>
   </section>
   <section>
     <h2>Courier codes</h2>

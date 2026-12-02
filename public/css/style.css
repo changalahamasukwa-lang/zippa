@@ -134,3 +134,5 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(min-width:860px){.adm{grid-template-columns:1fr 1fr;align-items:start}}
 a.ghost{display:inline-block;text-decoration:none;color:var(--ink);margin:0}
 #cMsg .ghost{margin-left:6px}
+.aform .ghost{margin:0}
+.badge:empty{display:none}
