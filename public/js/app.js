@@ -79,6 +79,7 @@ $('#checkout').onclick = async () => {
   try {
     const r = await fetch('/api/orders', {method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({name, phone, address, payment: $('#cPay').value, items, total: c.total, lat: located ? HOME[0] : null, lng: located ? HOME[1] : null})});
+    if (r.status === 401) return location.replace('login.html');
     if (!r.ok) throw new Error('rejected');
     followOrder((await r.json()).id);
     toast('Order placed. Follow your courier above.');
@@ -158,6 +159,7 @@ function followOrder(id) {
   const tick = async () => {
     try {
       const r = await fetch('/api/orders/' + id, {cache: 'no-store'});
+      if (r.status === 401) return location.replace('login.html');
       if (r.status === 404) {              // server restarted and forgot this order
         try { localStorage.removeItem('zippaOrder'); } catch { /* ignore */ }
         return runTracker();

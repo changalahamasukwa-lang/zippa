@@ -24,7 +24,9 @@ function render() {
 }
 async function load() {
   try {
-    const next = await (await fetch('/api/orders')).json();
+    const r = await fetch('/api/orders');
+    if (r.status === 401 || r.status === 403) return location.replace('login.html');
+    const next = await r.json();
     const sig = JSON.stringify(next);
     if (sig === last) return;              // nothing changed, so clicks are never interrupted
     last = sig; orders = next; render();
