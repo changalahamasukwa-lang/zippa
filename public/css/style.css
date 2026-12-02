@@ -82,3 +82,32 @@ body.open .drawer{transform:none}body.open .scrim{opacity:1;pointer-events:auto}
 .order .btn{background:var(--blue);color:#fff}
 .map{height:260px;border-radius:16px;margin:12px 0;position:relative;z-index:0;background:var(--mist)}
 .pin{font-size:24px;line-height:32px;text-align:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.role{color:var(--mut);font-weight:500;font-size:14px}
+.dhead{background:var(--blue);color:#fff;padding:28px 0 36px}
+.dhead h1{font-size:clamp(30px,5vw,44px);letter-spacing:-1px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.stat{background:#fff;color:var(--ink);border-radius:16px 16px 16px 4px;padding:12px 16px;display:flex;align-items:baseline;gap:10px}
+.stat b{font:800 32px var(--f);color:var(--c)}
+.s-confirmed{--c:#2338F5}.s-preparing{--c:#FFB800}.s-on_the_way{--c:#FF6B35}.s-delivered{--c:#1FA76B}
+.badge{display:inline-block;background:var(--c);color:#fff;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;margin-right:6px}
+.badge.s-preparing{color:var(--ink)}
+.dash{display:grid;gap:32px;padding-top:28px;padding-bottom:48px}
+.dash h2{font-size:26px;margin-bottom:12px}
+.tall{height:320px;margin:0 0 12px}
+.routeinfo{display:grid;gap:8px}
+.rt{background:var(--mist);border-radius:12px;padding:10px 14px}
+.rt.best{background:#E6F7EF;outline:2px solid #1FA76B}
+.terms{display:grid;gap:10px}
+.terms label{display:grid;gap:4px;font-weight:500;font-size:14px}
+.terms input,.terms textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:inherit}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.order .ghost{margin:0}
+.terms-line{margin:8px 0}
+.terms-text{white-space:pre-line;max-width:60ch;color:var(--mut)}
+@media(min-width:860px){.stats{grid-template-columns:repeat(4,1fr)}.dash{grid-template-columns:1.2fr 1fr;align-items:start}.dash>section:first-child{grid-row:1 / span 3}}
+
+.ccard{margin-top:14px;background:var(--mist);border-radius:14px;padding:12px 14px;display:grid;gap:2px}
+.ccard[hidden]{display:none}
+.ccard small{color:var(--mut)}
+.ccard .acts{margin-top:8px}
+.ccard .btn,.ccard .ghost{margin:0;padding:8px 16px;border-radius:10px;font-weight:700;text-decoration:none;display:inline-block}

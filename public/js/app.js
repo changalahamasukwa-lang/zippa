@@ -1,4 +1,4 @@
-const CUR = 'K', FEE = 25, FREE_OVER = 300; // Zambian kwacha
+const CUR = 'K'; let FEE = 25, FREE_OVER = 300; // Zambian kwacha
 const ITEMS = [
   {id:1, n:'Smash burger combo', s:'Burger Yard', c:'food', p:95, e:'🍔', t:'20–30'},
   {id:2, n:'Nshima and chicken', s:"Mama's Kitchen", c:'food', p:70, e:'🍗', t:'25–35'},
@@ -140,6 +140,7 @@ function stop() { cancelAnimationFrame(raf); clearInterval(poll); document.onvis
 function runTracker() {
   stop();
   $('.track-top span').textContent = 'Demo delivery';
+  $('#courierCard').hidden = true;
   const start = performance.now(), DUR = 12000;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   (function frame(now) {
@@ -165,6 +166,7 @@ function followOrder(id) {
       if (!routed && o.lat != null) { routed = true; setRoute([o.lat, o.lng]); }
       const s = Math.max(0, STATUS.indexOf(o.status));
       draw(STAGE_T[s], s);
+      showCourier(o.courier);
       if (s === 3) clearInterval(poll);
     } catch { /* keep the last known state */ }
   };
@@ -176,3 +178,25 @@ $('#replay').onclick = () => { try { localStorage.removeItem('zippaOrder'); } ca
 renderItems(); renderCart(); setRoute(HOME);
 let saved = null; try { saved = localStorage.getItem('zippaOrder'); } catch { /* ignore */ }
 saved ? followOrder(saved) : runTracker();
+loadSettings();
+
+async function loadSettings() {            // fee and terms set on the courier dashboard
+  try {
+    const s = await (await fetch('/api/settings')).json();
+    FEE = s.fee; FREE_OVER = s.freeOver;
+    $('#feeText').textContent = `${money(s.fee)} per order, and free delivery over ${money(s.freeOver)}.`;
+    $('#minsText').textContent = s.deliveryMinutes;
+    $('#termsText').textContent = s.terms;
+    renderCart();
+  } catch { /* keep the defaults */ }
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function showCourier(c) {                  // courier name, vehicle, plate and contact links
+  const box = $('#courierCard');
+  if (!c) { box.hidden = true; return; }
+  const d = String(c.phone).replace(/\D/g, ''), intl = d.startsWith('0') ? '260' + d.slice(1) : d;
+  box.innerHTML = `<b>Your courier: ${esc(c.name)}</b><small>${esc(c.vehicle || 'Vehicle not listed')}${c.plate ? ', plate ' + esc(c.plate) : ''}</small>
+    <div class="acts"><a class="btn" href="tel:+${intl}">Call</a><a class="ghost" href="https://wa.me/${intl}" target="_blank" rel="noopener">WhatsApp</a></div>`;
+  box.hidden = false;
+}

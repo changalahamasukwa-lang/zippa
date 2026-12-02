@@ -32,6 +32,7 @@
       <div class="track-top"><span>Live order</span><strong id="eta">22 min</strong></div>
       <div id="map" class="map" role="img" aria-label="Map of the courier's route"></div>
       <ol id="steps" class="steps"></ol>
+      <div id="courierCard" class="ccard" hidden></div>
       <button id="replay" class="ghost">Replay</button>
     </div>
   </div>
@@ -58,10 +59,16 @@
   <h2>Built for everyday errands</h2>
   <dl class="feats">
     <div><dt>Live tracking</dt><dd>See your courier's position and an updated arrival time.</dd></div>
-    <div><dt>Flat fee</dt><dd>K25 per order, and free delivery over K300.</dd></div>
+    <div><dt>Flat fee</dt><dd id="feeText">K25 per order, and free delivery over K300.</dd></div>
     <div><dt>Mobile money, card or cash</dt><dd>Pay with MTN or Airtel Money, by card, or in cash at the door.</dd></div>
     <div><dt>Send anything</dt><dd>Book a same-day parcel to a friend across town.</dd></div>
   </dl>
+</section>
+
+<section class="wrap sec">
+  <h2>Delivery terms</h2>
+  <p class="terms-line">Most orders arrive within <b id="minsText">30</b> minutes.</p>
+  <p id="termsText" class="terms-text">We deliver within Lusaka. Please keep your phone on so the courier can reach you.</p>
 </section>
 
 <section id="courier" class="courier">
