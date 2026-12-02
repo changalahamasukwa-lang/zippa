@@ -1,0 +1,64 @@
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const K = n => 'K' + Number(n || 0).toFixed(2);
+const LABEL = {confirmed: 'New', preparing: 'Preparing', on_the_way: 'On the way', delivered: 'Delivered'};
+const ROLE = {customer: 'confirmed', courier: 'on_the_way', admin: 'preparing'};
+let last = '';
+
+async function api(url, method = 'GET', body) {
+  const r = await fetch(url, {method, headers: {'Content-Type': 'application/json'}, body: body && JSON.stringify(body)});
+  if (r.status === 401 || r.status === 403) { location.replace('login.html'); throw new Error('Signed out'); }
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+  return j;
+}
+
+function render(d) {
+  const tiles = [['Orders today', d.today, 'confirmed'], ['Open orders', d.open, 'preparing'], ['Delivered', d.delivered, 'delivered'],
+    ['Customers', d.customers, 'confirmed'], ['Couriers', d.couriers, 'on_the_way'], ['Signed in now', d.online, 'delivered']];
+  $('#stats').innerHTML = tiles.map(([l, n, s]) => `<div class="stat s-${s}"><b>${n}</b><span>${l}</span></div>`).join('');
+  $('#pState').innerHTML = d.paused ? '<span class="badge s-on_the_way">Paused</span> New orders are blocked.' : '<span class="badge s-delivered">Open</span> Customers can place orders.';
+  $('#pPause').disabled = d.paused; $('#pResume').disabled = !d.paused;
+  $('#recent').innerHTML = d.recent.length ? d.recent.map(o => `<div class="order"><div><span class="badge s-${esc(o.status)}">${LABEL[o.status] || ''}</span><b>#${esc(o.id.toUpperCase())}</b>
+    <small>${esc(o.name)}, ${K(o.total)}</small><small>${esc(new Date(o.createdAt).toLocaleString())}</small></div></div>`).join('') : '<p class="empty">No orders yet.</p>';
+  $('#codes').innerHTML = d.codes.length ? d.codes.map(c => `<div class="order"><div><b>${esc(c.code)}</b>
+    <span class="badge s-${c.usedBy ? 'delivered' : 'confirmed'}">${c.usedBy ? 'Used' : 'Unused'}</span>
+    <small>${esc(c.label || 'No note')}${c.usedBy ? ', used by ' + esc(c.usedByName || 'a courier') : ''}</small></div>
+    <div class="acts">${c.usedBy ? '' : `<button class="ghost" data-copy="${esc(c.code)}">Copy</button><button class="ghost" data-revoke="${esc(c.code)}">Revoke</button>`}</div></div>`).join('')
+    : '<p class="empty">No codes yet. Generate one above.</p>';
+  $('#people').innerHTML = d.users.length ? d.users.map(u => `<div class="order"><div><b>${esc(u.name)}</b>
+    <span class="badge s-${ROLE[u.role] || 'confirmed'}">${esc(u.role)}</span>${u.suspended ? '<span class="badge" style="--c:#B3261E">Suspended</span>' : ''}
+    <small>${esc(u.phone)}</small></div>
+    <div class="acts">${u.role === 'admin' ? '' : `<button class="ghost" data-sus="${esc(u.id)}" data-v="${u.suspended ? 0 : 1}">${u.suspended ? 'Reactivate' : 'Suspend'}</button>`}</div></div>`).join('')
+    : '<p class="empty">No accounts yet.</p>';
+}
+
+async function load() {
+  try {
+    const d = await api('/api/admin/overview');
+    const sig = JSON.stringify(d);
+    if (sig === last) return;                // unchanged, so clicks and typing are never interrupted
+    if (!last) $('#pMsg').value = d.pauseMessage || $('#pMsg').value;
+    last = sig; render(d);
+  } catch { /* offline or signed out */ }
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'), d = b && b.dataset; if (!b) return;
+  try {
+    if (b.id === 'pPause' || b.id === 'pResume') await api('/api/admin/pause', 'POST', {paused: b.id === 'pPause', message: $('#pMsg').value});
+    if (d.revoke) await api('/api/admin/codes/' + encodeURIComponent(d.revoke), 'DELETE');
+    if (d.sus) await api('/api/admin/users/' + d.sus, 'PATCH', {suspended: d.v === '1'});
+    if (d.copy) { await navigator.clipboard.writeText(d.copy); b.textContent = 'Copied'; return; }
+    load();
+  } catch (err) { $('#cMsg').textContent = err.message; }
+});
+$('#codeForm').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const c = await api('/api/admin/codes', 'POST', {label: $('#cLabel').value});
+    $('#cMsg').innerHTML = `New code: <b>${esc(c.code)}</b>. Give it to the courier. It works once.`;
+    $('#cLabel').value = ''; load();
+  } catch (err) { $('#cMsg').textContent = err.message; }
+};
+load(); setInterval(load, 5000);

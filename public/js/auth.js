@@ -4,7 +4,8 @@
     const r = await fetch('/api/me');
     const me = r.ok ? await r.json() : null;
     if (!me) return location.replace('login.html');
-    if (root.dataset.need === 'courier' && me.role !== 'courier') return location.replace('index.html');
+    const need = root.dataset.need;
+    if (need !== 'any' && need !== me.role) return location.replace(me.role === 'admin' ? 'admin.html' : me.role === 'courier' ? 'courier.html' : 'index.html');
     const out = document.createElement('button');
     out.className = 'out'; out.textContent = 'Sign out, ' + me.name.split(' ')[0];
     out.onclick = async () => {

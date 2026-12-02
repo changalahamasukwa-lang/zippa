@@ -25,7 +25,10 @@ The tracker uses Leaflet with OpenStreetMap tiles. No API key is needed. When a 
 Open `/courier.html`. Orders are color coded by status. "Show routes" draws the fastest road route from the shop to the customer, plus alternatives, with distance and time (OSRM, no traffic data). "Delivery terms" sets the delivery time, fee, free-delivery amount and terms text, which the customer site then shows. Under "Your details" the courier saves name, phone, vehicle and plate. Customers see them, with Call and WhatsApp links, once the order is accepted. These details reset when Render restarts, so enter them again before a demo. The dashboard has no login. The shop position is `SHOP` in `public/js/courier.js` and `public/js/app.js`.
 
 ## Accounts
-Customers and couriers sign in with a phone number and password (passwords are hashed). Open `/login.html` to sign in or create an account. Couriers need the courier code, which is `ZIPPA2026` unless you set a `COURIER_CODE` environment variable on Render (Environment tab). Customers only see their own orders. Accounts and sessions are lost when Render restarts the free service, so sign up again before a demo.
+Customers and couriers sign in with a phone number and password (passwords are hashed). Open `/login.html` to sign in or create an account. Couriers need a one-time registration code from the administrator. Administrators sign up with the `ADMIN_CODE` you set as an environment variable on Render (Environment tab); without it nobody can become an administrator. `COURIER_CODE` is an optional code that works for any number of couriers.
+
+## Administrator
+Sign in at `/login.html` as an administrator to open `/admin.html`. There you can generate and revoke courier codes, see orders and accounts, pause or resume new orders (customers see your message), and suspend or reactivate accounts. Customers only see their own orders. Accounts and sessions are lost when Render restarts the free service, so sign up again before a demo.
 
 ## Files
 - `public/`: `index.html`, `courier.html`, `css/style.css`, `js/app.js`, `js/courier.js`

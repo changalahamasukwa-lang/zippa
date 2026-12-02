@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" class="gate" data-need="admin">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zippa administrator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/auth.js" defer></script>
+</head>
+<body>
+<header class="top"><a class="logo" href="admin.html">zippa</a><span class="role">Administrator</span></header>
+<section class="dhead"><div class="wrap"><h1>Control room</h1><div id="stats" class="stats"></div></div></section>
+<main class="wrap adm">
+  <section>
+    <h2>Order traffic</h2>
+    <p id="pState" class="empty"></p>
+    <form id="pauseForm" class="terms">
+      <label>Message customers see while ordering is paused<input id="pMsg" maxlength="200" value="Ordering is paused for a moment. Please try again soon."></label>
+      <div class="acts"><button type="button" id="pPause" class="btn">Pause new orders</button><button type="button" id="pResume" class="ghost">Resume orders</button></div>
+    </form>
+    <h2 style="margin-top:28px">Recent orders</h2>
+    <div id="recent" class="orders"></div>
+  </section>
+  <section>
+    <h2>Courier codes</h2>
+    <form id="codeForm" class="terms">
+      <label>Courier name or note<input id="cLabel" maxlength="60" placeholder="e.g. Peter, blue Corolla"></label>
+      <button class="btn">Generate code</button>
+      <p id="cMsg" class="empty" role="status"></p>
+    </form>
+    <div id="codes" class="orders"></div>
+    <h2 style="margin-top:28px">People</h2>
+    <div id="people" class="orders"></div>
+  </section>
+</main>
+<script src="js/admin.js"></script>
+</body>
+</html>

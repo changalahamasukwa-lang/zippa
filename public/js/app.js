@@ -80,6 +80,7 @@ $('#checkout').onclick = async () => {
     const r = await fetch('/api/orders', {method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({name, phone, address, payment: $('#cPay').value, items, total: c.total, lat: located ? HOME[0] : null, lng: located ? HOME[1] : null})});
     if (r.status === 401) return location.replace('login.html');
+    if (r.status === 503) return toast((await r.json()).error);
     if (!r.ok) throw new Error('rejected');
     followOrder((await r.json()).id);
     toast('Order placed. Follow your courier above.');
@@ -180,12 +181,13 @@ $('#replay').onclick = () => { try { localStorage.removeItem('zippaOrder'); } ca
 renderItems(); renderCart(); setRoute(HOME);
 let saved = null; try { saved = localStorage.getItem('zippaOrder'); } catch { /* ignore */ }
 saved ? followOrder(saved) : runTracker();
-loadSettings();
+loadSettings(); setInterval(loadSettings, 30000);
 
 async function loadSettings() {            // fee and terms set on the courier dashboard
   try {
     const s = await (await fetch('/api/settings')).json();
     FEE = s.fee; FREE_OVER = s.freeOver;
+    $('#pauseBanner').hidden = !s.paused; $('#pauseBanner').textContent = s.pauseMessage || '';
     $('#feeText').textContent = `${money(s.fee)} per order, and free delivery over ${money(s.freeOver)}.`;
     $('#minsText').textContent = s.deliveryMinutes;
     $('#termsText').textContent = s.terms;
