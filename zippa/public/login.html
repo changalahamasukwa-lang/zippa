@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in to Zippa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth">
+<main class="acard">
+  <a class="logo" href="login.html">zippa</a>
+  <h1>Welcome</h1>
+  <p class="empty">Sign in or create an account to order or deliver.</p>
+  <div class="tabs"><button id="tIn" class="on">Sign in</button><button id="tUp">Create account</button></div>
+  <form id="fIn" class="aform">
+    <label>Phone number<input id="iPhone" type="tel" autocomplete="tel" required></label>
+    <label>Password<input id="iPw" type="password" autocomplete="current-password" required></label>
+    <button class="btn">Sign in</button>
+  </form>
+  <form id="fUp" class="aform" hidden>
+    <label>Full name<input id="uName" autocomplete="name" maxlength="60" required></label>
+    <label>Phone number<input id="uPhone" type="tel" autocomplete="tel" placeholder="097 123 4567" required></label>
+    <label>Password (at least 6 characters)<input id="uPw" type="password" minlength="6" autocomplete="new-password" required></label>
+    <label>I want to<select id="uRole"><option value="customer">Order deliveries</option><option value="courier">Deliver orders</option></select></label>
+    <label id="codeBox" hidden>Courier code<input id="uCode" placeholder="Ask the Zippa team"></label>
+    <button class="btn">Create account</button>
+  </form>
+  <p id="amsg" class="amsg" role="alert"></p>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const home = u => location.replace(u.role === 'courier' ? 'courier.html' : 'index.html');
+function show(up) {
+  $('#fIn').hidden = up; $('#fUp').hidden = !up; $('#amsg').textContent = '';
+  $('#tIn').classList.toggle('on', !up); $('#tUp').classList.toggle('on', up);
+}
+$('#tIn').onclick = () => show(false); $('#tUp').onclick = () => show(true);
+$('#uRole').onchange = () => { $('#codeBox').hidden = $('#uRole').value !== 'courier'; };
+async function send(url, body) {
+  try {
+    const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const j = await r.json();
+    if (!r.ok) { $('#amsg').textContent = j.error || 'Something went wrong.'; return; }
+    home(j);
+  } catch { $('#amsg').textContent = 'Cannot reach the server. Check your connection.'; }
+}
+$('#fIn').onsubmit = e => { e.preventDefault(); send('/api/login', {phone: $('#iPhone').value, password: $('#iPw').value}); };
+$('#fUp').onsubmit = e => { e.preventDefault(); send('/api/signup', {name: $('#uName').value, phone: $('#uPhone').value,
+  password: $('#uPw').value, role: $('#uRole').value, code: $('#uCode').value}); };
+fetch('/api/me').then(r => r.ok ? r.json() : null).then(m => { if (m) home(m); }).catch(() => {});
+</script>
+</body>
+</html>
