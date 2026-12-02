@@ -55,7 +55,7 @@ app.post('/api/logout', (req, res) => { sessions.delete(sid(req)); res.setHeader
 // Everything else under /api needs a signed-in user; most of it is for couriers only.
 app.use('/api', (req, res, next) => {
   const p = req.path, m = req.method;
-  if ((p === '/settings' && m === 'GET') || (p === '/courier-requests' && m === 'POST')) return next();
+  if ((p === '/settings' && m === 'GET') || (['/courier-requests', '/forgot', '/reset'].includes(p) && m === 'POST')) return next();
   req.user = userFrom(req);
   if (!req.user) return res.status(401).json({error: 'Please sign in first.'});
   if (p.startsWith('/admin')) return req.user.role === 'admin' ? next() : res.status(403).json({error: 'Administrators only.'});
@@ -133,6 +133,46 @@ app.post('/api/admin/requests/:id/approve', (req, res) => {
 });
 app.delete('/api/admin/requests/:id', (req, res) => { requests = requests.filter(x => x.id !== req.params.id); res.json({ok: true}); });
 
+let resets = [], resetCodes = [];           // in memory: cleared when the server restarts
+const resetTries = new Map();
+app.post('/api/forgot', (req, res) => {      // public: same answer whether or not the number has an account
+  const phone = norm((req.body || {}).phone), u = users.find(x => x.phone === phone);
+  if (u && u.role !== 'admin' && !resets.some(r => r.userId === u.id) && resets.length < 100)
+    resets.unshift({id: crypto.randomBytes(5).toString('hex'), userId: u.id, name: u.name, phone: u.phone, role: u.role, at: new Date().toISOString()});
+  res.json({ok: true});
+});
+app.post('/api/reset', (req, res) => {
+  const b = req.body || {}, phone = norm(b.phone), given = String(b.code || '').trim(), pw = String(b.password || '');
+  if (pw.length < 6) return res.status(400).json({error: 'Password must be at least 6 characters.'});
+  const t = resetTries.get(phone) || {n: 0, until: 0};
+  if (Date.now() < t.until) return res.status(429).json({error: 'Too many wrong tries. Wait 15 minutes and try again.'});
+  const u = users.find(x => x.phone === phone);
+  let ok = false;
+  if (u && u.role === 'admin') ok = !!ADMIN_CODE && given === ADMIN_CODE;      // administrators recover with ADMIN_CODE
+  else if (u) {
+    const r = resetCodes.find(x => x.userId === u.id && x.code === given.toUpperCase() && x.expires > Date.now());
+    if (r) { ok = true; resetCodes = resetCodes.filter(x => x !== r); }
+  }
+  if (!ok) {
+    if (++t.n >= 5) { t.n = 0; t.until = Date.now() + 15 * 60 * 1000; }
+    resetTries.set(phone, t);
+    return deny(res, u ? u.role : 'unknown', u ? u.name : '', phone, 'Failed password reset', 'Wrong phone number or reset code.');
+  }
+  u.salt = crypto.randomBytes(16).toString('hex'); u.hash = hashPw(pw, u.salt);
+  for (const [tok, id] of sessions) if (id === u.id) sessions.delete(tok);       // sign out everywhere
+  resetTries.delete(phone); resets = resets.filter(r => r.userId !== u.id);
+  fs.writeFileSync(UFILE, JSON.stringify(users, null, 2)); res.json({ok: true});
+});
+app.post('/api/admin/users/:id/reset', (req, res) => {
+  const u = users.find(x => x.id === req.params.id);
+  if (!u || u.role === 'admin') return res.status(404).json({error: 'User not found.'});
+  const code = newCode().replace('ZP-', 'RS-');
+  resetCodes = resetCodes.filter(x => x.userId !== u.id).concat({userId: u.id, code, expires: Date.now() + 24 * 3600 * 1000});
+  resets = resets.filter(r => r.userId !== u.id);
+  res.status(201).json({code, name: u.name, phone: u.phone});
+});
+app.delete('/api/admin/resets/:id', (req, res) => { resets = resets.filter(r => r.id !== req.params.id); res.json({ok: true}); });
+
 app.get('/api/admin/overview', (req, res) => {
   const today = new Date().toDateString();
   res.json({
@@ -141,7 +181,7 @@ app.get('/api/admin/overview', (req, res) => {
     delivered: orders.filter(o => o.status === 'delivered').length,
     customers: users.filter(u => u.role === 'customer').length,
     couriers: users.filter(u => u.role === 'courier').length,
-    online: new Set(sessions.values()).size, requests, attempts,
+    online: new Set(sessions.values()).size, requests, attempts, resets,
     paused: !!settings.paused, pauseMessage: settings.pauseMessage,
     recent: orders.slice(0, 8).map(o => ({id: o.id, name: o.name, status: o.status, total: o.total, createdAt: o.createdAt})),
     users: users.map(u => ({id: u.id, name: u.name, phone: u.phone, role: u.role, suspended: !!u.suspended})),
