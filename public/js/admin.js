@@ -25,6 +25,8 @@ function render(d) {
   $('#stats').innerHTML = tiles.map(([l, n, s]) => `<div class="stat s-${s}"><b>${n}</b><span>${l}</span></div>`).join('');
   $('#pState').innerHTML = d.paused ? '<span class="badge s-on_the_way">Paused</span> New orders are blocked.' : '<span class="badge s-delivered">Open</span> Customers can place orders.';
   $('#pPause').disabled = d.paused; $('#pResume').disabled = !d.paused;
+  $('#storeNote').hidden = d.storage === 'database';
+  $('#storeNote').textContent = 'Warning: accounts are saved in temporary files and are erased when Render restarts. Add DATABASE_URL on Render to keep them.';
   $('#resetCount').textContent = d.resets.length || '';
   $('#resets').innerHTML = d.resets.length ? d.resets.map(r => `<div class="order"><div><b>${esc(r.name)}</b> <span class="badge s-${ROLE[r.role] || 'confirmed'}">${esc(r.role)}</span>
     <small>${esc(r.phone)}</small><small>${esc(new Date(r.at).toLocaleString())}</small></div>

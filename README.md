@@ -33,6 +33,9 @@ Sign in at `/login.html` as an administrator to open `/admin.html`. There you ca
 ## Forgot password
 Customers and couriers click Forgot password on the sign-in page to ask for a reset code (or you click Reset password on the admin page) and receive a one-time code by WhatsApp. Administrators reset with their `ADMIN_CODE`. Reset codes expire after 24 hours, and five wrong tries lock a phone number for 15 minutes. Customers only see their own orders. Accounts and sessions are lost when Render restarts the free service, so sign up again before a demo.
 
+## Keeping accounts and orders
+Render's free plan erases local files whenever the service restarts, sleeps or redeploys, so accounts would vanish. Create a free Postgres database (for example at neon.tech), copy its connection string, and add it on Render as the environment variable `DATABASE_URL`. Zippa then saves orders, accounts, codes and settings in the database. The admin page shows an orange warning until this is set. Sign-in sessions are still cleared on restart, so people may need to sign in again, but their accounts and passwords stay.
+
 ## Files
 - `public/`: `index.html`, `courier.html`, `css/style.css`, `js/app.js`, `js/courier.js`
 - `server.js`: orders API, saved to `orders.json`
